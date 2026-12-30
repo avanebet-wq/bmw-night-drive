@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BMW M5 F90 — Night Meadow Drive</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BMW M5 F90 — Winter Night Drive</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -11,47 +11,96 @@
     <div class="loader-box">
       <div class="spinner"></div>
       <div class="loader-title">BMW M5 F90</div>
-      <div class="loader-sub">Загрузка ночной поляны...</div>
+      <div class="loader-sub">Загрузка ночного города...</div>
     </div>
   </div>
 
   <div id="hud">
-    <div class="hud-top-left">
-      <div class="badge">🌙 Ночь • Поляна</div>
-      <div class="controls-hint">
-        <span><b>W/S</b> или <b>↑/↓</b> — Газ / Тормоз</span>
-        <span><b>A/D</b> или <b>←/→</b> — Руль</span>
-        <span><b>Space</b> — Ручник (Дрифт)</span>
-        <span><b>L</b> — Фары • <b>C</b> — Камера • <b>R</b> — Сброс</span>
+    <!-- Top-Left Speed & Street Navigation Card (exact copy of reference) -->
+    <div class="nav-card">
+      <div class="nav-top">
+        <span id="speed-val" class="speed-val">00</span>
+        <span class="speed-unit">км/ч</span>
+        <span id="gear-val" class="gear-badge">N</span>
       </div>
+      <div class="rpm-track">
+        <div id="rpm-fill" class="rpm-fill"></div>
+      </div>
+      <div id="street-info" class="street-info">Северная · 1081 м до вокзала</div>
     </div>
 
-    <div class="hud-top-right">
-      <button id="btn-lights" class="hud-btn" title="Фары (L)">💡 Фары</button>
-      <button id="btn-camera" class="hud-btn" title="Камера (C)">🎥 Камера</button>
-      <button id="btn-reset" class="hud-btn" title="Сброс (R)">↺ Сброс</button>
+    <!-- Top-Right Icon Pill Toolbar (Sound, Lights, Camera, Pause) -->
+    <div class="top-toolbar">
+      <button id="btn-sound" class="tb-btn" title="Звук">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path id="sound-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+      </button>
+      <button id="btn-lights" class="tb-btn active" title="Фары (L)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18a6 6 0 1 1 0-12c2.5 0 4 1.5 4 6s-1.5 6-4 6z"></path>
+          <line x1="16" y1="8" x2="21" y2="7"></line>
+          <line x1="16" y1="12" x2="21" y2="12"></line>
+          <line x1="16" y1="16" x2="21" y2="17"></line>
+        </svg>
+      </button>
+      <button id="btn-camera" class="tb-btn" title="Камера (C)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </button>
+      <button id="btn-pause" class="tb-btn pause-btn" title="Пауза">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+          <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+        </svg>
+      </button>
     </div>
 
-    <div class="speedometer">
-      <div class="speed-val" id="speed-val">0</div>
-      <div class="speed-unit">КМ/Ч</div>
-      <div class="gear-row">
-        <span id="gear-val">N</span>
-        <span id="drift-badge" class="drift-badge">DRIFT</span>
-      </div>
+    <!-- Bottom-Left Steering Controls (< and >) -->
+    <div class="steer-controls">
+      <button id="touch-left" class="steer-btn" aria-label="Влево">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <button id="touch-right" class="steer-btn" aria-label="Вправо">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
     </div>
 
-    <!-- Mobile Touch Controls -->
-    <div id="mobile-controls">
-      <div class="touch-left">
-        <button id="touch-left" class="touch-btn">◀</button>
-        <button id="touch-right" class="touch-btn">▶</button>
+    <!-- Bottom-Right Pedals & Handbrake (exact copy of reference) -->
+    <div class="pedal-controls">
+      <div class="brake-col">
+        <button id="touch-handbrake" class="handbrake-btn" aria-label="Ручник">
+          <span>(!)</span>
+        </button>
+        <button id="touch-brake" class="pedal-brake" aria-label="Тормоз">
+          <div class="h-grip">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </button>
       </div>
-      <div class="touch-right">
-        <button id="touch-handbrake" class="touch-btn touch-hb">РУЧНИК</button>
-        <button id="touch-brake" class="touch-btn touch-pedal">ТОРМОЗ</button>
-        <button id="touch-gas" class="touch-btn touch-pedal touch-gas">ГАЗ</button>
-      </div>
+      <button id="touch-gas" class="pedal-gas" aria-label="Газ">
+        <div class="v-grip">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Minimal Pause Menu Overlay -->
+  <div id="pause-overlay" class="pause-overlay hidden">
+    <div class="pause-card">
+      <div class="pause-title">ПАУЗА</div>
+      <div class="pause-fps">FPS: <span id="fps-val">--</span> (без лимита)</div>
+      <button id="btn-resume" class="menu-btn primary">Продолжить</button>
+      <button id="btn-reset" class="menu-btn">Сбросить машину</button>
+      <button id="btn-toggle-bloom" class="menu-btn">Блики (Bloom): ВКЛ</button>
     </div>
   </div>
 

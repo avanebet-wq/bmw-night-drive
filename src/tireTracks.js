@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getTerrainNormal } from './terrain.js';
+import { getTerrainHeight, getTerrainNormal } from './city.js';
 
 export class TireTracks {
   constructor(scene, maxSegments = 1600) {

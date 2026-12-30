@@ -3,21 +3,22 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { getTerrainHeight, CITY_HALF } from './city.js';
 
 export class CarController {
-  constructor(scene, tireTracks, obstacles, wheelSpray) {
+  constructor(scene, tireTracks, obstacles, wheelSpray, glowTex, streakTex) {
     this.scene = scene;
     this.tireTracks = tireTracks;
     this.obstacles = obstacles;
     this.wheelSpray = wheelSpray;
+    this.glowTex = glowTex;
+    this.streakTex = streakTex;
 
     this.root = new THREE.Group();
     this.bodyGroup = new THREE.Group();
     this.root.add(this.bodyGroup);
     scene.add(this.root);
 
-    // Spawn facing down main avenue toward glowing star streetlights & crosswalk
     this.position = new THREE.Vector3(2.8, getTerrainHeight(2.8, 18), 18);
     this.velocity = new THREE.Vector3();
-    this.heading = Math.PI; // facing -Z toward ↑ ЦЕНТР & glowing avenue
+    this.heading = Math.PI;
     this.steerAngle = 0;
     this.speed = 0;
     this.isDrifting = false;
@@ -34,10 +35,10 @@ export class CarController {
     ];
     this.prevWheelWorld = this.wheelOffsets.map(() => null);
 
-    this.headlights = [];
-    this.lightCones = [];
-    this.taillight = null;
+    this.lightObjects = [];
     this.brakeMats = [];
+    this.brakeSprites = [];
+    this.rearRefl = null;
 
     this._setupLights();
   }
@@ -64,16 +65,35 @@ export class CarController {
     model.position.z -= center2.z;
     model.position.y -= box2.min.y;
 
+    // Upgrade PBR materials distinctly: paint (glossy clearcoat), glass (mirror dark), tires (matte rubber), rims (metal)
     model.traverse((child) => {
-      if (child.isMesh) {
+      if (child.isMesh && child.material) {
         child.castShadow = true;
-        child.receiveShadow = true;
-        if (child.material) {
-          child.material.envMapIntensity = 1.65;
-          if (child.material.roughness !== undefined) {
-            child.material.roughness = Math.min(child.material.roughness, 0.28);
-          }
+        child.receiveShadow = false;
+        const n = (child.name + ' ' + (child.material.name || '')).toLowerCase();
+
+        if (n.includes('tyre') || n.includes('tire') || n.includes('rubber')) {
+          child.material.roughness = 0.88;
+          child.material.metalness = 0.05;
+          child.material.envMapIntensity = 0.5;
+        } else if (n.includes('glass') || n.includes('window') || n.includes('windscreen')) {
+          child.material.roughness = 0.06;
+          child.material.metalness = 0.25;
+          child.material.envMapIntensity = 2.4;
+        } else if (n.includes('wheel') || n.includes('rim') || n.includes('rotor') || n.includes('chrome')) {
+          child.material.roughness = 0.24;
+          child.material.metalness = 0.85;
+          child.material.envMapIntensity = 2.0;
+        } else if (n.includes('light')) {
+          child.material.emissive = new THREE.Color(0xfff4dd);
+          child.material.emissiveIntensity = 0.9;
+        } else {
+          // Body paint: glossy automotive clearcoat look!
+          child.material.roughness = 0.22;
+          child.material.metalness = 0.55;
+          child.material.envMapIntensity = 2.1;
         }
+        child.material.needsUpdate = true;
       }
     });
 
@@ -81,35 +101,55 @@ export class CarController {
   }
 
   _setupLights() {
-    const xOffsets = [-0.72, 0.72];
-    for (const xOff of xOffsets) {
-      const spot = new THREE.SpotLight(0xeef6ff, 58, 85, Math.PI / 5.2, 0.45, 1.25);
-      spot.position.set(xOff, 0.74, 2.25);
-      spot.castShadow = false; // keeps FPS super high on mobile
+    // Ground contact shadow + wet road glossy headlight/taillight reflections (ZERO GPU light cost!)
+    const shadowQuad = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 5.6),
+      new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: 0.58,
+        depthWrite: false,
+      })
+    );
+    shadowQuad.rotation.x = -Math.PI / 2;
+    shadowQuad.position.y = 0.03;
+    this.root.add(shadowQuad);
 
-      const target = new THREE.Object3D();
-      target.position.set(xOff * 0.75, 0.05, 24);
-      this.bodyGroup.add(target);
-      spot.target = target;
-      this.bodyGroup.add(spot);
-      this.headlights.push(spot);
-
-      // Volumetric headlight beam cone
-      const coneGeo = new THREE.ConeGeometry(3.4, 18, 16, 1, true);
-      coneGeo.translate(0, -9, 0);
-      coneGeo.rotateX(-Math.PI / 2);
-      const coneMat = new THREE.MeshBasicMaterial({
+    const headPool = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.8, 22.0),
+      new THREE.MeshBasicMaterial({
+        map: this.streakTex,
         color: 0xdbeafe,
         transparent: true,
-        opacity: 0.075,
-        depthWrite: false,
+        opacity: 0.34,
         blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-      });
-      const cone = new THREE.Mesh(coneGeo, coneMat);
+        depthWrite: false,
+      })
+    );
+    headPool.rotation.x = -Math.PI / 2;
+    headPool.position.set(0, 0.035, 11.8);
+    this.bodyGroup.add(headPool);
+    this.lightObjects.push(headPool);
+
+    // Front headlights + additive glare sprites + volumetric beams
+    for (const xOff of [-0.72, 0.72]) {
+      const coneGeo = new THREE.ConeGeometry(3.2, 16, 14, 1, true);
+      coneGeo.translate(0, -8, 0);
+      coneGeo.rotateX(-Math.PI / 2);
+      const cone = new THREE.Mesh(
+        coneGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0xdbeafe,
+          transparent: true,
+          opacity: 0.085,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+        })
+      );
       cone.position.set(xOff, 0.72, 2.3);
       this.bodyGroup.add(cone);
-      this.lightCones.push(cone);
+      this.lightObjects.push(cone);
 
       const lens = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 8, 8),
@@ -117,28 +157,68 @@ export class CarController {
       );
       lens.position.set(xOff, 0.72, 2.32);
       this.bodyGroup.add(lens);
-      this.lightCones.push(lens);
+      this.lightObjects.push(lens);
+
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.glowTex,
+          color: 0xeef6ff,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      sp.position.set(xOff, 0.72, 2.45);
+      sp.scale.set(3.2, 3.2, 1);
+      this.bodyGroup.add(sp);
+      this.lightObjects.push(sp);
     }
 
-    // Rear red taillight glow
-    this.taillight = new THREE.PointLight(0xff1e1e, 4.5, 12, 1.6);
-    this.taillight.position.set(0, 0.82, -2.55);
-    this.bodyGroup.add(this.taillight);
+    // Rear red taillight reflection on wet road
+    this.rearRefl = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 5.2),
+      new THREE.MeshBasicMaterial({
+        map: this.streakTex,
+        color: 0xff2222,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.rearRefl.rotation.x = -Math.PI / 2;
+    this.rearRefl.position.set(0, 0.035, -4.4);
+    this.bodyGroup.add(this.rearRefl);
 
-    const tailGeo = new THREE.BoxGeometry(0.38, 0.09, 0.06);
+    const tailGeo = new THREE.BoxGeometry(0.42, 0.09, 0.06);
     for (const xOff of [-0.72, 0.72]) {
       const mat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
       const tail = new THREE.Mesh(tailGeo, mat);
       tail.position.set(xOff, 0.86, -2.38);
       this.bodyGroup.add(tail);
       this.brakeMats.push(mat);
+
+      const rsp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.glowTex,
+          color: 0xff2626,
+          transparent: true,
+          opacity: 0.75,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      rsp.position.set(xOff, 0.86, -2.48);
+      rsp.scale.set(2.2, 2.2, 1);
+      this.bodyGroup.add(rsp);
+      this.brakeSprites.push(rsp);
     }
   }
 
   toggleLights() {
     this.lightsOn = !this.lightsOn;
-    for (const h of this.headlights) h.visible = this.lightsOn;
-    for (const c of this.lightCones) c.visible = this.lightsOn;
+    for (const obj of this.lightObjects) obj.visible = this.lightsOn;
     return this.lightsOn;
   }
 
@@ -162,19 +242,16 @@ export class CarController {
     const reverseAccel = 14;
 
     let accel = 0;
-    if (input.gas) {
-      accel = maxAccel;
-    } else if (input.brake) {
-      accel = forwardSpeed > 1.0 ? -brakeForce : -reverseAccel;
-    }
+    if (input.gas) accel = maxAccel;
+    else if (input.brake) accel = forwardSpeed > 1.0 ? -brakeForce : -reverseAccel;
 
     const braking = input.brake || input.handbrake;
-    if (this.taillight) {
-      this.taillight.intensity = braking ? 11.0 : 4.2;
+    for (const m of this.brakeMats) m.color.setHex(braking ? 0xff5555 : 0xcc1111);
+    for (const s of this.brakeSprites) {
+      s.material.opacity = braking ? 0.98 : 0.65;
+      s.scale.setScalar(braking ? 3.2 : 2.1);
     }
-    for (const m of this.brakeMats) {
-      m.color.setHex(braking ? 0xff4444 : 0xcc1111);
-    }
+    if (this.rearRefl) this.rearRefl.material.opacity = braking ? 0.48 : 0.24;
 
     const targetSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
     this.steerAngle = THREE.MathUtils.lerp(this.steerAngle, targetSteer * 0.65, dt * 8.5);
@@ -188,7 +265,6 @@ export class CarController {
 
     this.velocity.addScaledVector(newForward, accel * dt);
 
-    // Slippery winter road grip + drift on handbrake
     const grip = input.handbrake ? 1.4 : 4.8;
     const latVel = this.velocity.dot(newRight);
     this.velocity.addScaledVector(newRight, -latVel * Math.min(1, grip * dt));
@@ -196,17 +272,13 @@ export class CarController {
     const drag = input.handbrake ? 1.3 : 0.42;
     this.velocity.multiplyScalar(Math.max(0, 1 - drag * dt));
 
-    // Cap max speed (~150 km/h -> 41.6 m/s)
-    if (this.velocity.length() > 41.6) {
-      this.velocity.setLength(41.6);
-    }
+    if (this.velocity.length() > 41.6) this.velocity.setLength(41.6);
 
     this.speed = this.velocity.length();
     this.isDrifting = Math.abs(latVel) > 3.6 && this.speed > 5.5;
 
     this.position.addScaledVector(this.velocity, dt);
 
-    // World bounds
     const bound = CITY_HALF - 4;
     if (Math.abs(this.position.x) > bound) {
       this.position.x = Math.sign(this.position.x) * bound;
@@ -217,7 +289,6 @@ export class CarController {
       this.velocity.z *= -0.35;
     }
 
-    // Building AABB collisions
     const carR = 1.65;
     for (const box of this.obstacles) {
       const cx = THREE.MathUtils.clamp(this.position.x, box.minX, box.maxX);
@@ -243,12 +314,10 @@ export class CarController {
     this.root.position.set(this.position.x, 0, this.position.z);
     this.root.rotation.set(0, this.heading, 0);
 
-    // Suspension pitch & roll
     this.pitch = THREE.MathUtils.lerp(this.pitch, -accel * 0.0022, dt * 8);
     this.roll = THREE.MathUtils.lerp(this.roll, -latVel * 0.013, dt * 8);
     this.bodyGroup.rotation.set(this.pitch, 0, this.roll);
 
-    // Tire tracks + snowy wheel spray
     if (this.speed > 0.9) {
       const trackOpacity = this.isDrifting || input.handbrake ? 0.68 : 0.25;
       const trackWidth = this.isDrifting || input.handbrake ? 0.28 : 0.2;
@@ -264,14 +333,13 @@ export class CarController {
           this.prevWheelWorld[i] = wp.clone();
         }
 
-        // Emit snow/water spray behind rear wheels when fast or drifting
-        if (i >= 2 && this.wheelSpray && (this.isDrifting || this.speed > 10)) {
+        if (i >= 2 && this.wheelSpray && (this.isDrifting || this.speed > 8)) {
           this.wheelSpray.emit(
             wp.x,
             0.05,
             wp.z,
             -this.velocity.x * 0.25,
-            0.4,
+            0.45,
             -this.velocity.z * 0.25
           );
         }

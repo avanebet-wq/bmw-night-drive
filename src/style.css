@@ -1,0 +1,279 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #03050a;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #f0f4ff;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, #0c1428 0%, #03050a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  transition: opacity 0.6s ease;
+}
+
+#loading-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-box {
+  text-align: center;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 3px solid rgba(100, 160, 255, 0.2);
+  border-top-color: #60a5fa;
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loader-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #fff;
+}
+
+.loader-sub {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: 6px;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-top-left {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-block;
+  width: fit-content;
+  background: rgba(10, 15, 30, 0.65);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.controls-hint {
+  background: rgba(10, 15, 30, 0.55);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hud-top-right {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-btn {
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.hud-btn:hover {
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.hud-btn:active {
+  transform: scale(0.95);
+}
+
+.speedometer {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  background: rgba(10, 15, 30, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  border-radius: 16px;
+  padding: 14px 22px;
+  text-align: center;
+  min-width: 120px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.speed-val {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  text-shadow: 0 0 16px rgba(96, 165, 250, 0.5);
+}
+
+.speed-unit {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.gear-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+#gear-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.15);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.drift-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f97316;
+  background: rgba(249, 115, 22, 0.2);
+  border: 1px solid rgba(249, 115, 22, 0.5);
+  padding: 2px 6px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.drift-badge.active {
+  opacity: 1;
+}
+
+#mobile-controls {
+  display: none;
+  position: absolute;
+  bottom: 20px;
+  left: 16px;
+  right: 16px;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.touch-left, .touch-right {
+  display: flex;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-btn:active, .touch-btn.pressed {
+  background: rgba(96, 165, 250, 0.45);
+  border-color: #60a5fa;
+}
+
+.touch-pedal {
+  width: 68px;
+  height: 82px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+
+.touch-gas {
+  border-color: rgba(34, 197, 94, 0.5);
+}
+
+.touch-hb {
+  width: 64px;
+  height: 54px;
+  border-radius: 12px;
+  font-size: 11px;
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 768px) {
+  .controls-hint {
+    display: none;
+  }
+  #mobile-controls {
+    display: flex;
+  }
+  .speedometer {
+    bottom: auto;
+    top: 64px;
+    right: 16px;
+    padding: 8px 14px;
+    min-width: 90px;
+  }
+  .speed-val {
+    font-size: 28px;
+  }
+}

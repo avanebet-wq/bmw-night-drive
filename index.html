@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BMW M5 F90 — Night Meadow Drive</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="loading-screen">
+    <div class="loader-box">
+      <div class="spinner"></div>
+      <div class="loader-title">BMW M5 F90</div>
+      <div class="loader-sub">Загрузка ночной поляны...</div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="badge">🌙 Ночь • Поляна</div>
+      <div class="controls-hint">
+        <span><b>W/S</b> или <b>↑/↓</b> — Газ / Тормоз</span>
+        <span><b>A/D</b> или <b>←/→</b> — Руль</span>
+        <span><b>Space</b> — Ручник (Дрифт)</span>
+        <span><b>L</b> — Фары • <b>C</b> — Камера • <b>R</b> — Сброс</span>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="btn-lights" class="hud-btn" title="Фары (L)">💡 Фары</button>
+      <button id="btn-camera" class="hud-btn" title="Камера (C)">🎥 Камера</button>
+      <button id="btn-reset" class="hud-btn" title="Сброс (R)">↺ Сброс</button>
+    </div>
+
+    <div class="speedometer">
+      <div class="speed-val" id="speed-val">0</div>
+      <div class="speed-unit">КМ/Ч</div>
+      <div class="gear-row">
+        <span id="gear-val">N</span>
+        <span id="drift-badge" class="drift-badge">DRIFT</span>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls">
+      <div class="touch-left">
+        <button id="touch-left" class="touch-btn">◀</button>
+        <button id="touch-right" class="touch-btn">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="touch-handbrake" class="touch-btn touch-hb">РУЧНИК</button>
+        <button id="touch-brake" class="touch-btn touch-pedal">ТОРМОЗ</button>
+        <button id="touch-gas" class="touch-btn touch-pedal touch-gas">ГАЗ</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
